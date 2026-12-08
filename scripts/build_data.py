@@ -193,6 +193,80 @@ def readme_pr_table(pr):
     return "\n".join(L)
 
 
+# Analog layout suite: data/analog_designs.csv (22 SKY130 designs) and data/analog_layout.csv
+# (one row per design x flow, scored by the comparison in the paper, Sec. 4 and App. A.9).
+AN_FLOWS = [
+    # key, display name, kind
+    ("hand", "Hand-drawn (human)", "human"),
+    ("noskills", "Claude Code, no skills", "agent"),
+    ("skills", "Claude Code + skills", "agent"),
+    ("magical", "MAGICAL", "tool"),
+    ("align", "ALIGN", "tool"),
+]
+AN_CATS = [
+    # key, display name, weight in the total
+    ("performance", "Performance", 0.35), ("area", "Area", 0.1375), ("protection", "Protection", 0.0875),
+    ("symmetry", "Symmetry", 0.0875), ("wirelength", "Wirelength", 0.1375), ("visual", "Visual", 0.20),
+]
+
+
+def analog():
+    designs = list(csv.DictReader(open(ROOT / "data" / "analog_designs.csv")))
+    rows = []
+    for r in csv.DictReader(open(ROOT / "data" / "analog_layout.csv")):
+        out = {"design": r["design"], "flow": r["flow"], "ok": r["status"] == "ok"}
+        for k in ["total"] + [c for c, *_ in AN_CATS]:
+            out[k] = float(r[k]) if r[k] else None
+        for k in ("area_um2", "wl_signal_um"):
+            out[k] = int(r[k]) if r[k] else None
+        out["in_spec"] = r["in_spec_c"] or None
+        out["lvs"] = r["lvs"] or None
+        out["reason"] = r["no_layout_reason"] or None
+        rows.append(out)
+    N = len(designs)
+    flows = []
+    for key, name, kind in AN_FLOWS:
+        mine = [r for r in rows if r["flow"] == key]
+        ok = [r for r in mine if r["ok"]]
+        means = {}
+        for c, *_ in AN_CATS:
+            v = [r[c] for r in ok if r[c] is not None]
+            means[c] = round(sum(v) / len(v), 1) if v else None
+        spec = [r["in_spec"].split("/") for r in ok if r["in_spec"]]
+        flows.append({"key": key, "name": name, "kind": kind, "layouts": len(ok),
+                      "total": round(sum(r["total"] or 0 for r in mine) / N, 1), "cats": means,
+                      "in_spec": [sum(int(a) for a, _ in spec), sum(int(b) for _, b in spec)], "best_on": 0})
+    fby = {f["key"]: f for f in flows}
+    for d in designs:
+        task = [r for r in rows if r["design"] == d["design"] and r["ok"]]
+        top = max(r["total"] for r in task)
+        for r in task:
+            r["best"] = r["total"] == top
+            fby[r["flow"]]["best_on"] += r["best"]
+    flows.sort(key=lambda f: -f["total"])
+    return {
+        "benchmark": "PDAGENT-BENCH analog layout suite",
+        "designs": [{"design": d["design"], "name": d["name"], "type": d["type"], "source": d["source"],
+                     "desc": d["description"], "devices": d["devices"], "metrics": int(d["metrics"]),
+                     "note": d["hand_note"] or None} for d in designs],
+        "categories": [{"key": k, "name": n, "weight": w} for k, n, w in AN_CATS],
+        "flows": flows,
+        "rows": rows,
+    }
+
+
+def readme_an_table(an):
+    N = len(an["designs"])
+    L = ["| # | Flow | Layouts | Total | " + " | ".join(c["name"] for c in an["categories"]) + " | In spec | Best on |",
+         "|---|---|---|---|" + "---|" * len(an["categories"]) + "---|---|"]
+    for i, f in enumerate(an["flows"], 1):
+        name = f"**{f['name']}**" if f["kind"] == "human" else f["name"]
+        cats = " | ".join("–" if f["cats"][c["key"]] is None else f"{f['cats'][c['key']]:.1f}" for c in an["categories"])
+        a, b = f["in_spec"]
+        L.append(f"| {i} | {name} | {f['layouts']}/{N} | **{f['total']:.1f}** | {cats} | {a}/{b} ({100 * a / b:.0f}%) | {f['best_on']} |")
+    return "\n".join(L)
+
+
 def fill(txt, tag, body):
     a, b = f"<!-- {tag}:START -->", f"<!-- {tag}:END -->"
     if a not in txt or b not in txt:
@@ -228,10 +302,16 @@ def main():
     (ROOT / "data" / "placereasoner.json").write_text(pr + "\n")
     (ROOT / "data" / "placereasoner.js").write_text("window.PLACEREASONER = " + pr + ";\n")
 
+    and_ = analog()
+    an = json.dumps(and_, indent=1, ensure_ascii=False)
+    (ROOT / "data" / "analog.json").write_text(an + "\n")
+    (ROOT / "data" / "analog.js").write_text("window.ANALOG = " + an + ";\n")
+
     readme = ROOT / "README.md"
     if readme.exists():
         txt = fill(readme.read_text(), "LEADERBOARD", readme_table(models))
-        readme.write_text(fill(txt, "PLACEREASONER", readme_pr_table(prd)))
+        txt = fill(txt, "PLACEREASONER", readme_pr_table(prd))
+        readme.write_text(fill(txt, "ANALOG", readme_an_table(and_)))
     print(f"wrote data/leaderboard.json ({len(models)} models)")
 
 

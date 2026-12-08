@@ -1,0 +1,23 @@
+design,name,type,source,description,devices,metrics,hand_note
+mpw003_sar_adc_8b,sar_adc_8b,ADC,Open MPW-3,"8-bit SAR ADC analog cells: switch, comparator, latch, capacitor DAC",4 cells,18,
+mpw001_fulgor_opamp_opamp,fulgor_opamp,Amplifier,Open MPW-1,CMOS op-amp,10,7,
+mpw001_fulgor_opamp_opamp_xschem_opamp_julia_sch,fulgor_opamp (v2),Amplifier,Open MPW-1,"CMOS op-amp, second variant",10,7,
+mpw006_sar_adc_10b_se_folded_cascode_np_ab,folded_cascode_ab,Amplifier,Open MPW-6,Folded-cascode OTA of a SAR ADC,23,7,
+tt_bgr_agolmanesh_opamp_l,bgr_opamp_l,Amplifier,Tiny Tapeout,OTA of a bandgap reference,6,7,
+mpw003_comparator_baker_comparator,comparator_baker,Comparator,Open MPW-3,Clocked comparator,11,9,
+mpw006_dynamic_comparator,dynamic_comparator,Comparator,Open MPW-6,Dynamic latched comparator,24,9,
+mpw006_strongarm_comparator_comparator_lvs,strongarm_comparator,Comparator,Open MPW-6,StrongARM latch comparator,19,9,
+mpw002_columbus_a0_ldo_pass_fet_slice,ldo_pass_fet_slice,LDO,Open MPW-2,LDO pass-device slice (5 V native NMOS),2,2,
+mpw002_columbus_a0_top,columbus_ldo,LDO,Open MPW-2,LDO: 5 V error amplifier + native NMOS follower,34,8,
+mpw003_ldo_v1_v2_ldo_v1_lvs,ldo_v1,LDO,Open MPW-3,LDO with on-chip bias,50,8,"hand cell matched by name only (not LVS-checked, not benched)"
+mpw002_columbus_a0,columbus_bgr,Bandgap,Open MPW-2,Bandgap reference,60,5,
+mpw007_osc_bgr_opamp,osc_bgr_opamp,Bandgap,Open MPW-7,Bandgap reference with op-amp,61,5,
+tt_bgr_agolmanesh_core_prel,bgr_core,Bandgap,Tiny Tapeout,Bandgap core,22,5,
+tt_algofoogle_tt08_vga_fun_csdac,vga_csdac,DAC,Tiny Tapeout,Current-steering DAC,28,4,
+tt_algofoogle_tt08_vga_fun_thermo2bit,vga_thermo2bit,DAC,Tiny Tapeout,2-bit thermometer decoder,12,3,"hand cell matched by name only (not LVS-checked, not benched)"
+tt_htfab_dg_dac_toplevel,dg_dac,DAC,Tiny Tapeout,8-bit DAC (top level),795,4,
+mpw002_fulgor_analog_csvco_v2,csvco_v2,PLL / VCO,Open MPW-2,Current-starved ring VCO,17,4,
+mpw004_mssro_vcro,mssro_vcro,PLL / VCO,Open MPW-4,5-stage noise-cancelling ring VCO,80,4,
+mpw005_vco_3ghz_vco_with_fdivs_before_adding_BB,vco_3ghz,PLL / VCO,Open MPW-5,3 GHz VCO with frequency dividers,230,4,
+mpw005_vco_3ghz_vco_with_fdivs_split_supplies,vco_3ghz (split),PLL / VCO,Open MPW-5,"3 GHz VCO with dividers, split supplies",462,4,"hand cell matched by name only (not LVS-checked, not benched)"
+tt_tiny_pll,tiny_pll,PLL / VCO,Tiny Tapeout,"PLL: VCO, charge pump, PFD, divider",597,7,hand area and wirelength estimated from the tape-out tile

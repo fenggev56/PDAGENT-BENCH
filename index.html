@@ -252,6 +252,17 @@ table.prd .fail { color: var(--muted); }
 .figure img { width: 100%; height: auto; display: block; border-radius: 8px; background: #fff; }
 .figure figcaption { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
 
+/* Analog layout suite */
+table.prs tr.human td { background: var(--accent-soft); }
+table.prs td.dim, table.prd td.dim { color: var(--muted); }
+table.prd td.tot { font-weight: 500; }
+table.prd td.tot.b { font-weight: 700; }
+table.prd td.desc { color: var(--ink-2); white-space: normal; min-width: 150px; }
+table.prs td .ty { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; }
+table.prs.an th, table.prs.an td { padding-left: 9px; padding-right: 9px; }
+.an-find { padding: 14px 18px; font-size: 14px; color: var(--ink-2); margin: 14px 0 0; }
+.an-find b { color: var(--ink); }
+
 footer { margin-top: 44px; border-top: 1px solid var(--border); padding: 22px 0 40px; font-size: 13px; color: var(--muted); }
 footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
@@ -277,6 +288,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
       <a class="opt" href="#profile">Profiles</a>
       <a class="opt" href="#categories">Categories</a>
       <a class="opt" href="#placereasoner">Placement</a>
+      <a class="opt" href="#analog">Analog layout</a>
       <a class="opt" href="#method">Method</a>
       <a href="https://arxiv.org/abs/2606.17253">Paper</a>
     </nav>
@@ -405,6 +417,33 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
     </figure>
   </section>
 
+  <section id="analog">
+    <h2>Analog layout suite: agents vs. human layouts</h2>
+    <p class="lede">22 analog and mixed-signal circuits taped out in SKY130 (Open MPW shuttles and Tiny Tapeout), each with its netlist, a post-layout test bench and <b>the designer's hand-drawn layout as a human baseline</b>. A layout flow gets only the netlist and the bench. Every layout is checked with DRC and LVS, extracted, simulated with the design's own bench, and scored on post-layout performance (35%), area (13.75%), wirelength (13.75%), protection (8.75%), symmetry (8.75%) and a blind visual review (20%).</p>
+    <div class="pr-intro" id="anStats"></div>
+
+    <div class="card" style="overflow-x:auto"><table class="prs an" id="anSummary"></table></div>
+    <p class="lede" style="margin-top:8px;font-size:12.5px">Total: mean over all 22 designs (0 where a flow produced no layout). Category columns average over the designs a flow laid out. In spec: post-layout bench metrics within their limit (C-only extraction). Best on: designs where the flow has the highest total. Claude Code runs as an autonomous layout agent with 10 refinement iterations per design, without skills (it writes its own device generator, placer and router) and with an analog-layout skill library. MAGICAL and ALIGN are open-source analog layout generators.</p>
+    <div class="card an-find"><b>Finding.</b> Claude Code delivers LVS-clean layouts for almost every design and meets most post-layout specs, but its floorplans and placements fall short of the human layouts: devices sit in tall stacks or loose rows with empty regions and long buses, and the layouts are often much larger. The placements do not look human-drawn, which points to weak spatial reasoning.</div>
+
+    <div class="pr-bar">
+      <h3>Total score per design</h3>
+      <div class="chips" id="anType" role="group" aria-label="Circuit type"></div>
+    </div>
+    <div class="card" style="padding:6px 8px"><div class="tbl-wrap"><table class="prd" id="anDetail"></table></div></div>
+    <p class="lede" style="margin-top:8px;font-size:12.5px"><b>Bold</b>: best layout of the design. –: no layout (hover for the reason). Hover a score for its category breakdown. Hand-drawn notes: * matched by name only (not LVS-checked, not benched); † area estimated from the tape-out tile.</p>
+
+    <div class="pr-bar"><h3>Layouts side by side</h3></div>
+    <figure class="card figure">
+      <a href="assets/analog_layouts_a.png"><picture><source srcset="assets/analog_layouts_a.webp" type="image/webp"><img src="assets/analog_layouts_a.png" alt="Layouts of an op-amp, a StrongARM comparator, an LDO and a VCO by the five flows" loading="lazy" width="1769" height="1362"></picture></a>
+      <figcaption>Layouts of four designs by the five flows, each row drawn at one scale (scale bar in the hand-drawn panel). Score: total score; area: bounding box. Claude Code delivers a layout for each design, but its placements are loose and much larger than the hand-drawn ones, most clearly on the 230-device VCO with dividers.</figcaption>
+    </figure>
+    <figure class="card figure" style="margin-top:14px">
+      <a href="assets/analog_layouts_b.png"><picture><source srcset="assets/analog_layouts_b.webp" type="image/webp"><img src="assets/analog_layouts_b.png" alt="Layouts of a folded-cascode OTA, a bandgap, a DAC and a ring-oscillator VCO by the five flows" loading="lazy" width="1769" height="1362"></picture></a>
+      <figcaption>Four more designs, drawn the same way. With skills, Claude Code adds guard rings and symmetric pairs, but its floorplans leave large empty regions and use long buses.</figcaption>
+    </figure>
+  </section>
+
   <section id="method">
     <h2>Method</h2>
     <p class="lede">All models are called as plain base-model APIs: no tools, no retrieval, no agent loop, one stateless turn per task.</p>
@@ -449,6 +488,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 
 <script src="data/leaderboard.js"></script>
 <script src="data/placereasoner.js"></script>
+<script src="data/analog.js"></script>
 <script>
 (function () {
   const D = window.LEADERBOARD;
@@ -818,6 +858,63 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
     syncControls(); renderRank(); renderMatrix(); renderPicker(); renderRadar(); renderCats();
   }
   state.picks = defaultPicks();
+  render();
+})();
+</script>
+<script>
+/* Analog layout suite */
+(function () {
+  const A = window.ANALOG;
+  if (!A) return;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const N = A.designs.length;
+  const F = Object.fromEntries(A.flows.map(f => [f.key, f]));
+  const order = ["hand", "noskills", "skills", "magical", "align"];
+  const kind = { human: "human baseline", agent: "LLM agent", tool: "layout generator" };
+  const n1 = v => v == null ? "–" : v.toFixed(1);
+  const cc = A.flows.filter(f => f.kind === "agent");
+  const best = Math.max(...cc.map(f => f.layouts));
+  $("#anStats").innerHTML = [
+    [`${N}`, "taped-out SKY130 designs, each with a hand-drawn layout"],
+    [`${F.hand.total.toFixed(1)}`, "total score of the hand-drawn layouts (rank 1)"],
+    [`${best}/${N}`, "designs with an LVS-clean Claude Code layout"],
+    [`${A.flows.length}`, "layout flows compared"],
+  ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const cats = A.categories;
+  const short = { performance: "Perf.", area: "Area", protection: "Protect.", symmetry: "Symm.", wirelength: "Wirelen.", visual: "Visual" };
+  $("#anSummary").innerHTML = `<thead><tr><th>Flow</th><th>Layouts</th><th>Total</th>${cats.map(c => `<th title="${esc(c.name)}, weight ${c.weight * 100}%">${short[c.key] || esc(c.name)}</th>`).join("")}<th>In spec</th><th>Best on</th></tr></thead><tbody>` +
+    A.flows.map(f => {
+      const [a, b] = f.in_spec;
+      return `<tr class="${f.kind === "human" ? "human" : ""}"><td><span class="nm">${esc(f.name)}</span><span class="ty">${kind[f.kind]}</span></td>
+        <td>${f.layouts}/${N}</td>
+        <td><span class="meter"><span class="trk"><i style="width:${f.total}%"></i></span><b>${f.total.toFixed(1)}</b></span></td>
+        ${cats.map(c => `<td>${n1(f.cats[c.key])}</td>`).join("")}
+        <td>${a}/${b} <span style="color:var(--muted)">(${Math.round(100 * a / b)}%)</span></td><td>${f.best_on}</td></tr>`;
+    }).join("") + "</tbody>";
+
+  const types = ["All"].concat([...new Set(A.designs.map(d => d.type))]);
+  let sel = "All";
+  $("#anType").innerHTML = types.map(t => `<button class="chip" data-k="${esc(t)}" aria-pressed="${t === sel}">${esc(t)}</button>`).join("");
+  const row = (d, f) => A.rows.find(r => r.design === d && r.flow === f);
+  const hdr = { hand: "Hand-drawn<br>(human)", noskills: "Claude Code<br>no skills", skills: "Claude Code<br>+ skills", magical: "MAGICAL", align: "ALIGN" };
+  function render() {
+    document.querySelectorAll("#anType .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === sel)));
+    let h = `<thead><tr><th>Type</th><th>Design</th><th>Description</th><th>Devices</th>${order.map(k => `<th>${hdr[k]}</th>`).join("")}</tr></thead><tbody>`;
+    for (const d of A.designs.filter(d => sel === "All" || d.type === sel)) {
+      const mark = d.note ? (d.note.startsWith("hand area") ? "†" : "*") : "";
+      h += `<tr><td>${esc(d.type)}</td><td style="font-weight:600" title="${esc(d.design)} · ${esc(d.source)}">${esc(d.name)}</td><td class="desc">${esc(d.desc)}</td><td>${esc(d.devices)}</td>` +
+        order.map(k => {
+          const r = row(d.design, k);
+          if (!r.ok) return `<td class="dim" title="no layout: ${esc(r.reason || "")}">–</td>`;
+          const tip = cats.map(c => `${c.name} ${n1(r[c.key])}`).join(" · ") + (r.area_um2 ? ` · ${r.area_um2.toLocaleString("en-US")} µm²` : "");
+          return `<td class="tot ${r.best ? "b" : ""}" title="${esc(tip)}">${r.total.toFixed(1)}${k === "hand" ? mark : ""}</td>`;
+        }).join("") + "</tr>";
+    }
+    $("#anDetail").innerHTML = h + "</tbody>";
+  }
+  $("#anType").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { sel = b.dataset.k; render(); } });
   render();
 })();
 </script>
