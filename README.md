@@ -6,6 +6,28 @@
 
 [![PDAGENT-BENCH leaderboard](assets/leaderboard.png)](https://fenggev56.github.io/PDAGENT-BENCH/)
 
+## Analog layout suite
+
+22 analog and mixed-signal circuits taped out in SKY130 through the Open MPW shuttles and Tiny Tapeout: amplifiers, comparators, LDOs, bandgap references, DACs, an ADC and PLL/VCO blocks. Each design comes with its netlist, a post-layout test bench and **the designer's hand-drawn layout as a human baseline**. A layout flow gets only the netlist and the bench. Every layout is checked with DRC and LVS, extracted, simulated with the design's own bench, and scored on post-layout performance (35%), area (13.75%), wirelength (13.75%), protection (8.75%), symmetry (8.75%) and a blind visual review (20%).
+
+<!-- ANALOG:START -->
+| # | Flow | Layouts | Total | Performance | Area | Protection | Symmetry | Wirelength | Visual | In spec | Best on |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | **Hand-drawn (human)** | 22/22 | **77.2** | 88.3 | 85.4 | 57.2 | 74.6 | 85.7 | 67.4 | 107/125 (86%) | 10 |
+| 2 | Claude Code, no skills | 22/22 | **60.1** | 76.0 | 68.4 | 26.1 | 41.2 | 66.9 | 43.5 | 100/125 (80%) | 2 |
+| 3 | Claude Code + skills | 20/22 | **59.1** | 74.4 | 54.5 | 93.8 | 80.7 | 45.1 | 51.4 | 102/142 (72%) | 6 |
+| 4 | MAGICAL | 13/22 | **41.4** | 72.7 | 68.8 | 78.8 | 79.1 | 90.1 | 46.4 | 59/81 (73%) | 4 |
+| 5 | ALIGN | 7/22 | **15.9** | 48.9 | 59.7 | 15.9 | 65.0 | 53.8 | 51.2 | 24/50 (48%) | 0 |
+<!-- ANALOG:END -->
+
+Total = mean over all 22 designs (0 where a flow produced no layout); category columns average over the designs a flow laid out. In spec = post-layout bench metrics within their limit (C-only extraction). Best on = designs where the flow has the highest total. Claude Code runs as an autonomous layout agent with 10 refinement iterations per design, once without skills (it writes its own device generator, placer and router) and once with an analog-layout skill library. MAGICAL and ALIGN are open-source analog layout generators; a design they cannot draw (unsupported device, crash, 3-hour time-out) scores 0.
+
+**Finding.** Claude Code delivers LVS-clean layouts for 22/22 designs (no skills) and 20/22 (with skills), far more than MAGICAL (13) or ALIGN (7), and most post-layout specs hold. Its floorplans and placements, however, fall short of the human layouts: devices sit in tall stacks or loose rows with empty regions and long buses, and its median area and signal wirelength are 1.9x and 2.0x the hand-drawn layout with skills. The placements do not look human-drawn, which points to weak spatial reasoning. Per-design scores are in [`data/analog_layout.csv`](data/analog_layout.csv), the design list in [`data/analog_designs.csv`](data/analog_designs.csv), and both on the [interactive page](https://fenggev56.github.io/PDAGENT-BENCH/#analog).
+
+![Analog layouts by the five flows, each row at one scale](assets/analog_layouts_a.png)
+
+*Layouts of four designs by the five flows, each row drawn at one scale (scale bar in the hand-drawn panel); score = total score, area = bounding box. More designs: [`assets/analog_layouts_b.png`](assets/analog_layouts_b.png).*
+
 ## Leaderboard (pass@1, %)
 
 Overall is the unweighted mean of the category scores. † = text-only model, averaged over the 6 categories that need no image input.
@@ -55,27 +77,6 @@ A run counts as routed when detailed routing completes with fewer than 1,000 DRC
 
 *Macro placements produced by PlaceReasoner-Beta (Claude Opus 4.8) on 15 PlaceReasoner-Bench tasks, with each macro's pin side marked: (a)–(h) the eight designs at 1:1 and (i)–(o) seven of them at 2:1. Macros are grouped against the periphery, and each group's pin side faces the standard-cell region it serves.*
 
-## Analog layout suite
-
-22 analog and mixed-signal circuits taped out in SKY130 through the Open MPW shuttles and Tiny Tapeout: amplifiers, comparators, LDOs, bandgap references, DACs, an ADC and PLL/VCO blocks. Each design comes with its netlist, a post-layout test bench and **the designer's hand-drawn layout as a human baseline**. A layout flow gets only the netlist and the bench. Every layout is checked with DRC and LVS, extracted, simulated with the design's own bench, and scored on post-layout performance (35%), area (13.75%), wirelength (13.75%), protection (8.75%), symmetry (8.75%) and a blind visual review (20%).
-
-<!-- ANALOG:START -->
-| # | Flow | Layouts | Total | Performance | Area | Protection | Symmetry | Wirelength | Visual | In spec | Best on |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | **Hand-drawn (human)** | 22/22 | **77.2** | 88.3 | 85.4 | 57.2 | 74.6 | 85.7 | 67.4 | 107/125 (86%) | 10 |
-| 2 | Claude Code, no skills | 22/22 | **60.1** | 76.0 | 68.4 | 26.1 | 41.2 | 66.9 | 43.5 | 100/125 (80%) | 2 |
-| 3 | Claude Code + skills | 20/22 | **59.1** | 74.4 | 54.5 | 93.8 | 80.7 | 45.1 | 51.4 | 102/142 (72%) | 6 |
-| 4 | MAGICAL | 13/22 | **41.4** | 72.7 | 68.8 | 78.8 | 79.1 | 90.1 | 46.4 | 59/81 (73%) | 4 |
-| 5 | ALIGN | 7/22 | **15.9** | 48.9 | 59.7 | 15.9 | 65.0 | 53.8 | 51.2 | 24/50 (48%) | 0 |
-<!-- ANALOG:END -->
-
-Total = mean over all 22 designs (0 where a flow produced no layout); category columns average over the designs a flow laid out. In spec = post-layout bench metrics within their limit (C-only extraction). Best on = designs where the flow has the highest total. Claude Code runs as an autonomous layout agent with 10 refinement iterations per design, once without skills (it writes its own device generator, placer and router) and once with an analog-layout skill library. MAGICAL and ALIGN are open-source analog layout generators; a design they cannot draw (unsupported device, crash, 3-hour time-out) scores 0.
-
-**Finding.** Claude Code delivers LVS-clean layouts for 22/22 designs (no skills) and 20/22 (with skills), far more than MAGICAL (13) or ALIGN (7), and most post-layout specs hold. Its floorplans and placements, however, fall short of the human layouts: devices sit in tall stacks or loose rows with empty regions and long buses, and its median area and signal wirelength are 1.9x and 2.0x the hand-drawn layout with skills. The placements do not look human-drawn, which points to weak spatial reasoning. Per-design scores are in [`data/analog_layout.csv`](data/analog_layout.csv), the design list in [`data/analog_designs.csv`](data/analog_designs.csv), and both on the [interactive page](https://fenggev56.github.io/PDAGENT-BENCH/#analog).
-
-![Analog layouts by the five flows, each row at one scale](assets/analog_layouts_a.png)
-
-*Layouts of four designs by the five flows, each row drawn at one scale (scale bar in the hand-drawn panel); score = total score, area = bounding box. More designs: [`assets/analog_layouts_b.png`](assets/analog_layouts_b.png).*
 
 ## Open-source version
 
